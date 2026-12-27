@@ -2,6 +2,12 @@
 
 Interactive U.S. Swine Influenza A (HA) phylogenetic surveillance dashboard and AI assistant built by [Propenster Labs](https://propenster.me/).
 
+
+<img width="1919" height="911" alt="1797984512064" src="https://github.com/user-attachments/assets/ef067a5b-ea7b-47c3-a062-b395580c960d" />
+
+
+
+
 - **Live App:** https://flu.propenster.me/
 - **Companion MCP Server:** [SPMS — Swine Pathogen MCP Server](https://spms.propenster.me/)
 
