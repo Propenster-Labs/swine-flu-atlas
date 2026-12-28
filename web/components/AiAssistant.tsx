@@ -1,6 +1,12 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import {
+  CheckIcon,
+  CloseIcon,
+  ExternalLinkIcon,
+  SendIcon,
+} from "@/components/Icons";
 import { TreeAnalytics, TreeNode } from "@/lib/auspice";
 
 type Message = {
@@ -19,6 +25,7 @@ type Props = {
   clickedTip: TreeNode | null;
   onClearClickedTip: () => void;
   onHighlightClade: (clade: string | null) => void;
+  onClose?: () => void;
 };
 
 export default function AiAssistant({
@@ -26,20 +33,22 @@ export default function AiAssistant({
   clickedTip,
   onClearClickedTip,
   onHighlightClade,
+  onClose,
 }: Props) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
 
-  // Reset chat when state/subtype changes with an instant analytical summary
   useEffect(() => {
     const top = analytics.clades[0];
     const second = analytics.clades[1];
     const intro = top
       ? `Loaded **${analytics.totalGenomes} ${analytics.state} ${analytics.subtype}** HA sequences (${analytics.dateSpan}). **${top.clade}** leads at **${top.pct.toFixed(1)}%** (${top.n}/${analytics.totalGenomes}, 95% CI ${(top.ci95[0] * 100).toFixed(1)}–${(top.ci95[1] * 100).toFixed(1)}%)${
-          second ? `, followed by **${second.clade}** at ${second.pct.toFixed(1)}% (${second.n})` : ""
-        }. Ask me anything about clade shifts, lineages, divergence, or click any tip on the tree.`
+          second
+            ? `, followed by **${second.clade}** at ${second.pct.toFixed(1)}% (${second.n})`
+            : ""
+        }. Ask about clade shifts, lineages, divergence, or click any tip on the tree.`
       : `Loaded ${analytics.state} ${analytics.subtype}. Ask a question about this tree.`;
 
     setMessages([
@@ -56,7 +65,6 @@ export default function AiAssistant({
     ]);
   }, [analytics.state, analytics.subtype, analytics.totalGenomes]);
 
-  // Auto-ask when user clicks a tip on the phylogenetic tree
   useEffect(() => {
     if (!clickedTip) return;
     const q = `Tell me about isolate ${clickedTip.strain} (${clickedTip.accession}) — its clade, lineage, divergence, and how it fits into ${analytics.state} ${analytics.subtype}.`;
@@ -73,8 +81,15 @@ export default function AiAssistant({
     const trimmed = question.trim();
     if (!trimmed || loading) return;
 
-    const userMsg: Message = { id: `u_${Date.now()}`, role: "user", text: trimmed };
-    const nextHistory = [...messages, userMsg].map((m) => ({ role: m.role, text: m.text }));
+    const userMsg: Message = {
+      id: `u_${Date.now()}`,
+      role: "user",
+      text: trimmed,
+    };
+    const nextHistory = [...messages, userMsg].map((m) => ({
+      role: m.role,
+      text: m.text,
+    }));
     setMessages((prev) => [...prev, userMsg]);
     setLoading(true);
 
@@ -132,13 +147,18 @@ export default function AiAssistant({
   }
 
   function renderSimpleMarkdown(text: string) {
-    // Minimal safe bold/code renderer
     const html = text
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
-      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-      .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[11px]">$1</code>')
+      .replace(
+        /\*\*([^*]+)\*\*/g,
+        '<strong class="font-semibold text-[var(--ink-primary)]">$1</strong>'
+      )
+      .replace(
+        /`([^`]+)`/g,
+        '<code class="rounded-[4px] bg-[var(--surface-subtle)] px-1 py-0.5 font-mono text-[11px] text-[var(--ink-primary)]">$1</code>'
+      )
       .replace(/\n/g, "<br/>");
     return <div dangerouslySetInnerHTML={{ __html: html }} />;
   }
@@ -150,42 +170,72 @@ export default function AiAssistant({
   ];
 
   return (
-    <aside className="bg-white border-l border-slate-200 flex flex-col h-full overflow-hidden">
-      <div className="px-4 py-3.5 border-b border-slate-200 shrink-0">
-        <div className="font-bold text-sm text-slate-900">SPMS AI Assistant</div>
-        <div className="text-[11px] text-slate-500 mt-0.5">
-          Live Gemini 3.5 Flash-Lite · Grounded in R2 Auspice JSON
+    <aside className="flex h-full flex-col overflow-hidden bg-[var(--surface-card)] lg:border-l lg:border-[var(--border-default)]">
+      {/* Assistant Header */}
+      <div className="border-b border-[var(--border-default)] px-4 py-3.5 shrink-0">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold tracking-tight text-[var(--ink-primary)]">
+              SPMS AI Assistant
+            </h2>
+            <p className="mt-0.5 text-[11px] text-[var(--ink-muted)]">
+              Gemini 3.5 Flash-Lite · Grounded in R2 Auspice JSON
+            </p>
+          </div>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close AI assistant"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--ink-muted)] transition hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] cursor-pointer lg:hidden"
+            >
+              <CloseIcon size={14} />
+            </button>
+          )}
         </div>
-        <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-md">
-          Context: {analytics.state} · {analytics.subtype} · {analytics.totalGenomes} seqs
+        <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--surface-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--ink-secondary)] tabular-nums">
+          Context: {analytics.state} · {analytics.subtype} ·{" "}
+          {analytics.totalGenomes.toLocaleString()} seqs
         </div>
       </div>
 
       {/* Chat Messages */}
-      <div ref={logRef} className="flex-1 overflow-y-auto p-4 flex flex-col gap-3.5">
+      <div
+        ref={logRef}
+        className="flex flex-1 flex-col gap-4 overflow-y-auto p-4"
+      >
         {messages.map((m) =>
           m.role === "user" ? (
             <div
               key={m.id}
-              className="self-end bg-slate-100 text-slate-900 px-3 py-2 rounded-2xl rounded-br-sm text-xs max-w-[88%] leading-relaxed"
+              className="max-w-[88%] self-end rounded-lg bg-[var(--surface-subtle)] px-3 py-2 text-xs leading-relaxed text-[var(--ink-primary)]"
             >
               {m.text}
             </div>
           ) : (
             <div
               key={m.id}
-              className="bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-800 leading-relaxed flex flex-col gap-2.5 shadow-2xs"
+              className="flex flex-col gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--surface-card)] p-3.5 text-xs leading-relaxed text-[var(--ink-secondary)]"
             >
+              {/* Hairline-accented execution trace (no nested bordered box) */}
               {m.traces && m.traces.length > 0 && (
-                <div className="font-mono text-[10.5px] text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 flex flex-col gap-0.5">
+                <div className="space-y-0.5 border-l-2 border-teal-700/60 pl-2.5 font-mono text-[10.5px] text-[var(--ink-muted)] dark:border-teal-400/60">
                   {m.traces.map((t, i) => (
-                    <div key={i} className="truncate">
-                      ✓ {t}
+                    <div key={i} className="flex items-center gap-1.5 truncate">
+                      <CheckIcon
+                        size={11}
+                        className="shrink-0 text-teal-700 dark:text-teal-400"
+                      />
+                      <span className="truncate">{t}</span>
                     </div>
                   ))}
                   {m.model && (
-                    <div className="text-emerald-600/80">
-                      ✓ {m.model} · {m.ms ? `${(m.ms / 1000).toFixed(2)}s` : "done"}
+                    <div className="flex items-center gap-1.5 text-teal-800 dark:text-teal-300">
+                      <CheckIcon size={11} className="shrink-0" />
+                      <span>
+                        {m.model} ·{" "}
+                        {m.ms ? `${(m.ms / 1000).toFixed(2)}s` : "done"}
+                      </span>
                     </div>
                   )}
                 </div>
@@ -193,43 +243,57 @@ export default function AiAssistant({
 
               {renderSimpleMarkdown(m.text)}
 
+              {/* Hairline-divided Clade Share breakdown (no nested bordered card) */}
               {m.showChart && analytics.clades.length > 0 && (
-                <div className="border border-slate-200 rounded-lg p-2.5 bg-slate-50/70 flex flex-col gap-2">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                <div className="space-y-2 border-t border-[var(--border-default)] pt-3">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                     Clade Share (95% Wilson CI)
                   </div>
-                  {analytics.clades.slice(0, 5).map((c) => {
-                    const lo = c.ci95[0] * 100;
-                    const hi = c.ci95[1] * 100;
-                    return (
-                      <button
-                        key={c.clade}
-                        onClick={() => onHighlightClade(c.clade)}
-                        className="text-left flex flex-col gap-1 group cursor-pointer"
-                        title={`Highlight ${c.clade} on tree`}
-                      >
-                        <div className="flex justify-between text-[11px] font-semibold">
-                          <span className="group-hover:text-blue-600">{c.clade}</span>
-                          <span>
-                            {c.pct.toFixed(1)}%{" "}
-                            <span className="text-slate-500 font-normal">
-                              ({c.n} · {lo.toFixed(0)}–{hi.toFixed(0)}%)
+                  <div className="space-y-2">
+                    {analytics.clades.slice(0, 5).map((c) => {
+                      const lo = c.ci95[0] * 100;
+                      const hi = c.ci95[1] * 100;
+                      return (
+                        <button
+                          key={c.clade}
+                          type="button"
+                          onClick={() => onHighlightClade(c.clade)}
+                          className="group flex w-full flex-col gap-1 rounded-[4px] py-0.5 text-left cursor-pointer"
+                          title={`Highlight ${c.clade} on tree`}
+                        >
+                          <div className="flex justify-between gap-2 text-[11px]">
+                            <span className="font-mono font-medium text-[var(--ink-primary)] group-hover:text-teal-800 dark:group-hover:text-teal-300">
+                              {c.clade}
                             </span>
-                          </span>
-                        </div>
-                        <div className="relative h-2 bg-slate-200 rounded-full">
-                          <div
-                            className="h-full rounded-full"
-                            style={{ width: `${Math.min(100, c.pct)}%`, backgroundColor: c.color }}
-                          />
-                          <div
-                            className="absolute top-[3px] h-[2px] bg-slate-900"
-                            style={{ left: `${lo}%`, width: `${Math.max(1, hi - lo)}%` }}
-                          />
-                        </div>
-                      </button>
-                    );
-                  })}
+                            <span className="font-mono tabular-nums text-[var(--ink-primary)]">
+                              <span className="font-semibold">
+                                {c.pct.toFixed(1)}%
+                              </span>{" "}
+                              <span className="text-[var(--ink-muted)]">
+                                ({c.n} · {lo.toFixed(0)}–{hi.toFixed(0)}%)
+                              </span>
+                            </span>
+                          </div>
+                          <div className="relative h-2 rounded-[3px] bg-[var(--surface-subtle)]">
+                            <div
+                              className="h-full rounded-[3px]"
+                              style={{
+                                width: `${Math.min(100, c.pct)}%`,
+                                backgroundColor: c.color,
+                              }}
+                            />
+                            <div
+                              className="absolute top-[3px] h-[2px] bg-[var(--ink-primary)]"
+                              style={{
+                                left: `${lo}%`,
+                                width: `${Math.max(1, hi - lo)}%`,
+                              }}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
@@ -237,27 +301,31 @@ export default function AiAssistant({
         )}
 
         {loading && (
-          <div className="text-xs text-slate-500 flex items-center gap-2 px-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            Analyzing {analytics.state} {analytics.subtype} phylogeny…
+          <div className="flex items-center gap-2 px-1 text-xs text-[var(--ink-muted)]">
+            <span className="h-2 w-2 animate-pulse rounded-[2px] bg-teal-700 dark:bg-teal-400" />
+            <span>
+              Analyzing {analytics.state} {analytics.subtype} phylogeny…
+            </span>
           </div>
         )}
       </div>
 
-      {/* Suggestion Chips + Input */}
-      <div className="p-3 border-t border-slate-200 bg-slate-50/60 flex flex-col gap-2 shrink-0">
+      {/* Suggestion Prompts + Input */}
+      <div className="border-t border-[var(--border-default)] bg-[var(--surface-page)]/60 p-3 space-y-2.5 shrink-0">
         <div className="flex flex-wrap gap-1.5">
           {chips.map((c) => (
             <button
               key={c}
+              type="button"
               onClick={() => sendQuestion(c)}
               disabled={loading}
-              className="text-[11px] font-semibold text-slate-700 bg-white border border-slate-200 hover:border-blue-400 hover:text-blue-700 px-2.5 py-1 rounded-full cursor-pointer transition-colors"
+              className="rounded-lg border border-[var(--border-default)] bg-[var(--surface-card)] px-2.5 py-1 text-left text-[11px] font-medium text-[var(--ink-secondary)] transition hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink-primary)] disabled:opacity-50 cursor-pointer"
             >
               {c}
             </button>
           ))}
         </div>
+
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -265,42 +333,43 @@ export default function AiAssistant({
             setInput("");
             sendQuestion(val);
           }}
-          className="flex items-center gap-2 bg-white border border-slate-200 focus-within:border-blue-500 rounded-xl px-3 py-1.5 shadow-2xs"
+          className="flex items-center gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--surface-card)] px-3 py-1.5 focus-within:border-teal-700 dark:focus-within:border-teal-400"
         >
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={`Ask about ${analytics.state} ${analytics.subtype} clades, trends…`}
-            className="flex-1 text-xs outline-none bg-transparent"
+            className="flex-1 bg-transparent text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] outline-none"
           />
           <button
             type="submit"
+            aria-label="Send question"
             disabled={loading || !input.trim()}
-            className="w-7 h-7 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white font-bold text-xs grid place-items-center cursor-pointer"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-[4px] bg-teal-700 text-white transition hover:bg-teal-800 disabled:opacity-40 dark:bg-teal-400 dark:text-slate-950 dark:hover:bg-teal-300 cursor-pointer"
           >
-            →
+            <SendIcon size={13} />
           </button>
         </form>
-        <div className="flex items-center justify-between pt-1 text-[11px] text-slate-500">
+
+        <div className="flex items-center justify-between pt-0.5 text-[11px] text-[var(--ink-muted)]">
           <a
-            href="https://github.com/propenster"
+            href="https://github.com/propenster-labs/swine-flu-atlas"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 hover:text-slate-900 transition-colors"
+            className="inline-flex items-center gap-1 hover:text-[var(--ink-primary)] hover:underline"
           >
-            <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true">
-              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-            </svg>
-            <span>Maintained by <strong className="font-semibold text-slate-700">propenster</strong></span>
+            <span>Propenster Labs · GitHub</span>
+            <ExternalLinkIcon size={11} />
           </a>
           <a
             href="https://spms.propenster.me"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sky-600 hover:underline font-medium"
+            className="inline-flex items-center gap-1 font-medium text-teal-800 hover:underline dark:text-teal-300"
           >
-            SPMS ↗
+            <span>SPMS</span>
+            <ExternalLinkIcon size={11} />
           </a>
         </div>
       </div>

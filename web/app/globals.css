@@ -1,11 +1,50 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   color-scheme: light;
+  --surface-page: #f1f4f8;
+  --surface-card: #ffffff;
+  --surface-subtle: #e9eef4;
+  --surface-hover: #f4f7fa;
+  --border-default: #d7dfe9;
+  --border-strong: #b8c4d4;
+  --ink-primary: #111827;
+  --ink-secondary: #374151;
+  --ink-muted: #5b697b;
 }
 
-html, body {
-  height: 100%;
-  background: #f6f8fb;
-  color: #0f172a;
+html.dark {
+  color-scheme: dark;
+  --surface-page: #0a0f1a;
+  --surface-card: #111827;
+  --surface-subtle: #192234;
+  --surface-hover: #1d293f;
+  --border-default: #223049;
+  --border-strong: #334768;
+  --ink-primary: #f1f5f9;
+  --ink-secondary: #cbd5e1;
+  --ink-muted: #8b9bb4;
+}
+
+html,
+body {
+  background-color: var(--surface-page);
+  color: var(--ink-primary);
+  @apply antialiased transition-colors duration-150;
+}
+
+.surface-card {
+  background-color: var(--surface-card);
+  border-color: var(--border-default);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+html.dark .surface-card {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.surface-subtle {
+  background-color: var(--surface-subtle);
+  border-color: var(--border-default);
 }
