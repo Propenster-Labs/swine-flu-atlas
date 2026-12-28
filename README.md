@@ -9,10 +9,10 @@ Interactive U.S. Swine Influenza A (HA) phylogenetic surveillance dashboard and 
 
 
 - **Live App:** https://flu.propenster.me/
-- **Companion MCP Server:** [SPMS — Swine Pathogen MCP Server](https://spms.propenster.me/)
+- **Companion Tools:** [SPMS — Swine Pathogen MCP Server](https://spms.propenster.me/) · [PRRSV Atlas](https://prrsv-atlas.propenster.me/) · [PRRSV Metadata Curator](https://prrsv-metadata-curator.propenster.me/)
 
 ## Features
-- **Native SVG Phylogenetic Tree Viewer:** Renders live Nextstrain Augur v2 JSON datasets directly from Cloudflare R2 with **Rectangular**, **Cladogram**, and **Radial** layouts, smooth pan/zoom, search, and **Export SVG / Newick (`.nwk`)**.
+- **Native SVG Phylogenetic Tree Viewer:** Renders live Nextstrain Augur v2 JSON datasets directly from Cloudflare R2 with **Rectangular**, **Cladogram**, and **Radial** layouts, smooth pan/zoom, search, **Light & Dark themes**, and **Export SVG / Newick (`.nwk`)**.
 - **5 Interactive Colorings & Filters:** Color and filter tips by **Clade (octoFLU)**, **Lineage**, **Collection Year**, **Collection Month**, or **Confidence**.
 - **Dynamic HA Subtypes:** Reads available states and subtypes (`H1`, `H3`, and future `H2`/`H5`) automatically from R2 `manifest.json`.
 - **Integrated AI Surveillance Assistant:** Powered server-side by **Gemini Flash-Lite** (`/api/chat`, `GEMINI_API_KEY` never exposed to the browser) grounded in exact tree counts, **95% Wilson confidence intervals**, year-by-year clade shifts, and click-to-inspect isolate tips, with per-IP daily rate limiting.

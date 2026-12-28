@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Swine Flu Atlas | Propenster Labs",
   description:
-    "Interactive phylogenetic dashboard and AI surveillance assistant over U.S. Swine Influenza A (H1/H3 HA) sequences classified with octoFLU and Nextstrain Augur.",
+    "Interactive U.S. Swine Influenza A (H1/H3 HA) phylogenetic surveillance atlas and AI assistant powered by octoFLU and Nextstrain Augur.",
   metadataBase: new URL("https://flu.propenster.me"),
   alternates: { canonical: "/" },
   openGraph: {
